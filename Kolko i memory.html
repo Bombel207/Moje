@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Mini Gry: Kółko-Krzyżyk i Memory</title>
+<style>
+body {
+    font-family: Arial;
+    margin: 0;
+    padding: 0;
+    background: #f0f0f0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+}
+h1 { margin-top: 20px; }
+
+/* Menu główne - przyciski obok siebie */
+.menu {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin: 20px 0;
+}
+
+button {
+    padding: 10px 15px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+/* Plansze i formularze - wyśrodkowane */
+.game {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+}
+
+.board {
+    display: grid;
+    gap: 5px;
+    justify-content: center;
+}
+
+.cell, .card {
+    background: #fff;
+    border: 2px solid #333;
+    font-size: 32px;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.cell { width: 80px; height: 80px; }
+.card { width: 80px; height: 80px; }
+
+.hidden { display: none; }
+
+input {
+    padding: 5px;
+    font-size: 16px;
+    margin: 5px;
+}
+</style>
+</head>
+<body>
+
+<h1>Wybierz grę</h1>
+
+<!-- Menu główne -->
+<div class="menu">
+    <button onclick="showTicTacToeMenu()">Kółko-Krzyżyk</button>
+    <button onclick="startMemory()">Memory</button>
+</div>
+
+<!-- Tryb wyboru Kółko-Krzyżyk -->
+<div id="tttModeMenu" class="game hidden">
+    <h2>Kółko-Krzyżyk - wybierz tryb</h2>
+    <div style="display:flex; gap:20px; justify-content:center; margin-top:20px;">
+        <button onclick="showPlayerForm(false)">Dwa gracze</button>
+        <button onclick="showPlayerForm(true)">Gra z komputerem</button>
+        <button onclick="backToMenu()">Powrót do menu</button>
+    </div>
+</div>
+
+<!-- Formularz nazw graczy -->
+<div id="playerForm" class="game hidden">
+    <h2>Podaj nazwy graczy</h2>
+    <div id="player1Div">
+        <label>Gracz 1 (X): </label>
+        <input type="text" id="player1Name" placeholder="Gracz 1">
+    </div>
+    <div id="player2Div">
+        <label>Gracz 2 (O): </label>
+        <input type="text" id="player2Name" placeholder="Gracz 2">
+    </div>
+    <button onclick="startTicTacToeWithNames()">Start</button>
+    <button onclick="backToMenu()">Powrót</button>
+</div>
+
+<!-- Plansza Kółko-Krzyżyk -->
+<div id="ticTacToe" class="game hidden">
+    <h2>Kółko-Krzyżyk</h2>
+    <div id="tttBoard" class="board" style="grid-template-columns: repeat(3, 80px);"></div>
+    <p id="tttMessage"></p>
+    <button onclick="backToMenu()">Powrót do menu</button>
+</div>
+
+<!-- Plansza Memory -->
+<div id="memory" class="game hidden">
+    <h2>Memory</h2>
+    <div id="memBoard" class="board" style="grid-template-columns: repeat(4, 80px);"></div>
+    <p id="memMessage"></p>
+    <button onclick="backToMenu()">Powrót do menu</button>
+</div>
+
+<script>
+/* --- Menu i powrót do menu --- */
+function backToMenu() {
+    document.getElementById("tttModeMenu").classList.add("hidden");
+    document.getElementById("playerForm").classList.add("hidden");
+    document.getElementById("ticTacToe").classList.add("hidden");
+    document.getElementById("memory").classList.add("hidden");
+    document.querySelector(".menu").classList.remove("hidden");
+}
+
+function showTicTacToeMenu() {
+    document.querySelector(".menu").classList.add("hidden");
+    document.getElementById("tttModeMenu").classList.remove("hidden");
+}
+
+/* --- Formularz graczy --- */
+let vsComputerFlag = false;
+let player1Name = "Gracz 1", player2Name = "Gracz 2";
+
+function showPlayerForm(computer){
+    vsComputerFlag = computer;
+    document.getElementById("tttModeMenu").classList.add("hidden");
+    document.getElementById("playerForm").classList.remove("hidden");
+    document.getElementById("player1Name").value = "Gracz 1";
+    document.getElementById("player2Name").value = computer ? "Komputer" : "Gracz 2";
+    document.getElementById("player2Div").style.display = computer ? "none" : "block";
+}
+
+function startTicTacToeWithNames(){
+    player1Name = document.getElementById("player1Name").value || "Gracz 1";
+    player2Name = vsComputerFlag ? "Komputer" : (document.getElementById("player2Name").value || "Gracz 2");
+    document.getElementById("playerForm").classList.add("hidden");
+    startTicTacToe(vsComputerFlag);
+}
+
+/* --- Kółko-Krzyżyk --- */
+let tttBoard, tttMessage, tttCells, currentPlayer;
+
+function startTicTacToe(computer=false) {
+    document.getElementById("ticTacToe").classList.remove("hidden");
+    tttBoard = document.getElementById("tttBoard");
+    tttMessage = document.getElementById("tttMessage");
+    currentPlayer = "X";
+    tttCells = Array(9).fill("");
+    tttBoard.innerHTML = "";
+
+    for(let i=0;i<9;i++){
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.addEventListener("click",()=>playerMove(i, cell));
+        tttBoard.appendChild(cell);
+    }
+
+    tttMessage.textContent = `Ruch gracza ${player1Name}`;
+}
+
+function playerMove(i, cell){
+    if(tttCells[i]!=="") return;
+
+    tttCells[i] = currentPlayer;
+    cell.textContent = currentPlayer;
+
+    if(checkWin(tttCells)){
+        tttMessage.textContent = currentPlayer === "O" && vsComputerFlag ? "Komputer wygrał!" : `Wygrał ${currentPlayer==="X"?player1Name:player2Name}!`;
+        Array.from(tttBoard.children).forEach(c => c.style.pointerEvents="none");
+        return;
+    }
+
+    if(!tttCells.includes("")){
+        tttMessage.textContent = "Remis!";
+        return;
+    }
+
+    if(vsComputerFlag && currentPlayer==="X"){
+        currentPlayer = "O";
+        tttMessage.textContent = "Ruch komputera...";
+        setTimeout(computerMove, 400);
+    } else {
+        currentPlayer = currentPlayer==="X"?"O":"X";
+        tttMessage.textContent = `Ruch gracza ${currentPlayer==="X"?player1Name:player2Name}`;
+    }
+}
+
+function computerMove(){
+    let choice = tttCells.findIndex(c=>c===""); // pierwszy wolny indeks
+    tttCells[choice] = "O";
+    tttBoard.children[choice].textContent = "O";
+
+    if(checkWin(tttCells)){
+        tttMessage.textContent = "Komputer wygrał!";
+        Array.from(tttBoard.children).forEach(c => c.style.pointerEvents="none");
+        return;
+    }
+
+    if(!tttCells.includes("")){
+        tttMessage.textContent = "Remis!";
+        return;
+    }
+
+    currentPlayer = "X";
+    tttMessage.textContent = `Ruch gracza ${player1Name}`;
+}
+
+function checkWin(cells){
+    const wins = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+    ];
+    return wins.some(combo => combo.every(i=>cells[i]===currentPlayer));
+}
+
+/* --- Memory --- */
+let memBoard, memMessage, memCards, firstCard, secondCard, lockBoard, matches;
+
+function startMemory() {
+    document.querySelector(".menu").classList.add("hidden");
+    document.getElementById("memory").classList.remove("hidden");
+    memBoard = document.getElementById("memBoard");
+    memMessage = document.getElementById("memMessage");
+
+    let symbols = ["🍎","🍌","🍇","🍓","🍒","🍉","🥝","🍍"];
+    memCards = [...symbols,...symbols].sort(()=>Math.random()-0.5);
+
+    memBoard.innerHTML = "";
+    firstCard = null; secondCard = null; lockBoard = false; matches=0;
+
+    for(let i=0;i<16;i++){
+        let card = document.createElement("div");
+        card.className="card";
+        card.dataset.symbol = memCards[i];
+        card.textContent="";
+        card.addEventListener("click",()=>flipCard(card));
+        memBoard.appendChild(card);
+    }
+
+    memMessage.textContent = "Kliknij kartę, aby odkryć symbol";
+}
+
+function flipCard(card){
+    if(lockBoard || card.textContent!=="") return;
+    card.textContent = card.dataset.symbol;
+
+    if(!firstCard){
+        firstCard = card;
+    } else {
+        secondCard = card;
+        lockBoard = true;
+
+        if(firstCard.dataset.symbol === secondCard.dataset.symbol){
+            matches++;
+            resetTurn();
+            if(matches===8) memMessage.textContent="Gratulacje! Ukończyłeś Memory!";
+        } else {
+            setTimeout(()=>{
+                firstCard.textContent="";
+                secondCard.textContent="";
+                resetTurn();
+            },800);
+        }
+    }
+}
+
+function resetTurn(){
+    firstCard=null; secondCard=null; lockBoard=false;
+}
+</script>
+
+</body>
+</html>
